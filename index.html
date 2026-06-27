@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>CREA Plataforma - Engineered UI</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+    }
+  </script>
+
+  <style>
+    :root {
+      --blue: #0057b7;
+      --blue-light: #0a84ff;
+      --sidebar-width: 260px;
+    }
+    .sidebar {
+      width: var(--sidebar-width);
+      transition: 0.3s;
+    }
+    .sidebar-item {
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .sidebar-item:hover {
+      background: rgba(255,255,255,0.15);
+    }
+    .sidebar-active {
+      background: var(--blue);
+      color: white;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 dark:bg-slate-900 transition">
+
+<button id="theme-toggle"
+  class="fixed top-4 right-4 bg-slate-800 text-white px-4 py-2 rounded-xl shadow-lg z-50">
+  🌙 Tema Escuro
+</button>
+
+<script>
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+
+    if (document.body.classList.contains("dark")) {
+      document.getElementById("theme-toggle").innerText = "☀️ Tema Claro";
+    } else {
+      document.getElementById("theme-toggle").innerText = "🌙 Tema Escuro";
+    }
+  });
+</script>
+
+<!-- SIDEBAR -->
+<div id="sidebar"
+  class="sidebar h-screen fixed left-0 top-0 bg-blue-700 text-white p-6 hidden shadow-2xl">
+
+  <h2 class="text-2xl font-extrabold mb-6">CREA Plataforma</h2>
+
+  <div class="space-y-2">
+    <div class="sidebar-item" onclick="navTo('feed')" id="side-feed">📢 Feed</div>
+    <div class="sidebar-item" onclick="navTo('courses')" id="side-courses">📘 Cursos</div>
+    <div class="sidebar-item" onclick="navTo('projects')" id="side-projects">🏗 Projetos</div>
+    <div class="sidebar-item" onclick="navTo('professionals')" id="side-professionals">👷 Profissionais</div>
+  </div>
+
+  <hr class="my-5 border-white/30">
+
+  <div class="sidebar-item bg-red-600 hover:bg-red-700" onclick="logoutUser()">
+    ❌ Sair
+  </div>
+</div>
+
+<section id="real-login"
+  class="min-h-screen flex items-center justify-center p-6">
+
+  <form class="bg-white dark:bg-slate-800 p-10 rounded-2xl shadow-xl w-full max-w-md space-y-5"
+        onsubmit="realLogin(event)">
+
+    <h2 class="text-3xl font-bold text-center mb-4 text-blue-700 dark:text-blue-300">
+      Acessar Plataforma CREA
+    </h2>
+
+    <input id="login-name" placeholder="Nome Completo"
+      class="w-full p-4 border rounded-xl dark:bg-slate-700 dark:text-white" required />
+
+    <input id="login-email" type="email" placeholder="Email"
+      class="w-full p-4 border rounded-xl dark:bg-slate-700 dark:text-white" required />
+
+    <button class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700">
+      Entrar
+    </button>
+
+    <p class="text-center text-sm text-slate-600 dark:text-slate-300">
+      ou selecione um perfil de demonstração
+    </p>
+
+    <button type="button"
+      onclick="openDemoModal()"
+      class="w-full mt-2 py-3 bg-slate-900 text-white rounded-xl font-bold">
+      Acessar perfis DEMO
+    </button>
+
+  </form>
+</section>
+
+<div id="perfil-modal"
+     class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+
+  <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 w-full max-width-md shadow-xl">
+
+    <h2 class="text-2xl font-bold text-center mb-6 text-blue-700 dark:text-blue-300">
+      Entrar como demonstração
+    </h2>
+
+    <div class="space-y-4">
+
+      <button onclick="selectPerfil('estudante')"
+        class="w-full py-3 font-bold rounded-xl border-2 border-blue-500 dark:border-blue-400 
+               text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white transition">
+        🎓 Estudante
+      </button>
+
+      <button onclick="selectPerfil('engenheiro')"
+        class="w-full py-3 font-bold rounded-xl border-2 border-slate-600 text-slate-700 
+               dark:border-slate-400 dark:text-slate-200 hover:bg-slate-700 hover:text-white transition">
+        💼 Engenheiro
+      </button>
+
+      <button onclick="selectPerfil('admin')"
+        class="w-full py-3 font-bold rounded-xl border-2 border-red-500 text-red-600 
+               dark:border-red-400 dark:text-red-300 hover:bg-red-600 hover:text-white transition">
+        🛡️ Administrador
+      </button>
+
+      <button onclick="closeDemoModal()"
+        class="w-full py-2 mt-4 bg-slate-700 text-white rounded-xl">
+        Cancelar
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<section id="dashboard" class="hidden p-10 max-w-2xl mx-auto mt-10">
+
+  <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl">
+
+    <h1 class="text-3xl font-bold text-blue-700 dark:text-blue-300">
+      Olá, <span id="dash-name"></span> 👋
+    </h1>
+
+    <p class="mt-4 text-lg dark:text-slate-300">
+      Seu progresso: <span id="dash-progress">0</span>%
+    </p>
+
+    <button onclick="increaseProgress()"
+      class="mt-5 bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700">
+      Concluir Aula
+    </button>
+
+    <button onclick="openPlatform()"
+      class="mt-10 bg-slate-900 text-white px-6 py-3 rounded-xl hover:bg-black">
+      Ir para Plataforma 🚀
+    </button>
+
+  </div>
+
+</section>
+
+<section id="platform"
+  class="hidden min-h-screen p-10 transition ml-[260px]">
+
+  <div id="user-header" class="flex items-center gap-4 mb-8">
+
+    <div id="user-avatar"
+      class="w-16 h-16 rounded-full bg-blue-600 text-white flex items-center justify-center text-2xl font-bold shadow-lg">
+    </div>
+
+    <div>
+      <h2 id="header-name" class="text-3xl font-bold text-slate-900 dark:text-white"></h2>
+      <p id="header-role" class="text-slate-600 dark:text-slate-300"></p>
+    </div>
+
+  </div>
+
+  <div id="area-feed"></div>
+  <div id="area-courses" class="hidden"></div>
+  <div id="area-projects" class="hidden"></div>
+  <div id="area-professionals" class="hidden"></div>
+
+</section>
+
+<script>
+
+let user = null;
+
+function realLogin(e) {
+  e.preventDefault();
+
+  const name = document.getElementById("login-name").value;
+  const email = document.getElementById("login-email").value;
+
+  user = {
+    name,
+    email,
+    tipo: "estudante",
+    progress: 0,
+    lessons: 0
+  };
+
+  saveUser();
+  openDashboard();
+}
+
+function openDemoModal() {
+  document.getElementById("perfil-modal").classList.remove("hidden");
+}
+
+function closeDemoModal() {
+  document.getElementById("perfil-modal").classList.add("hidden");
+}
+
+function selectPerfil(tipo) {
+  const perfis = {
+    estudante:{ name:"Estudante Demo", email:"estudante@demo.com", tipo:"estudante", progress:0, lessons:0 },
+    engenheiro:{ name:"Engenheiro Demo", email:"eng@demo.com", tipo:"engenheiro", progress:50, lessons:2 },
+    admin:{ name:"Administrador CREA", email:"admin@crea.com", tipo:"admin", progress:100, lessons:5 }
+  };
+
+  user = perfis[tipo];
+  saveUser();
+  closeDemoModal();
+  openDashboard();
+}
+
+function saveUser() {
+  localStorage.setItem("crea_user", JSON.stringify(user));
+}
+
+window.onload = () => {
+  const stored = localStorage.getItem("crea_user");
+
+  if (stored) {
+    user = JSON.parse(stored);
+    openDashboard();
+  } else {
+    document.getElementById("real-login").classList.remove("hidden");
+  }
+};
+
+
+function generateAvatar(name) {
+  const initials = name
+    .split(" ")
+    .map(n => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0,2);
+
+  document.getElementById("user-avatar").innerText = initials;
+}
+
+function openDashboard() {
+  hideAll();
+
+  document.getElementById("sidebar").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("dash-name").innerText = user.name;
+  document.getElementById("dash-progress").innerText = user.progress;
+}
+
+function increaseProgress() {
+  if (user.progress < 100) {
+    user.progress += 20;
+    user.lessons++;
+
+    saveUser();
+    openDashboard();
+  }
+}
+
+function openPlatform() {
+  hideAll();
+
+  document.getElementById("sidebar").classList.remove("hidden");
+  document.getElementById("platform").classList.remove("hidden");
+
+  // Avatar
+  generateAvatar(user.name);
+
+  document.getElementById("header-name").innerText = user.name;
+  document.getElementById("header-role").innerText =
+    user.tipo.charAt(0).toUpperCase() + user.tipo.slice(1);
+
+  loadFeed();
+  loadCourses();
+  loadProjects();
+  loadProfessionals();
+
+  navTo("feed");
+}
+
+function hideAll() {
+  ["dashboard", "platform", "real-login"].forEach(id =>
+    document.getElementById(id).classList.add("hidden")
+  );
+}
+
+function navTo(section) {
+  const tabs = ["feed", "courses", "projects", "professionals"];
+
+  tabs.forEach(t => {
+    document.getElementById("area-" + t).classList.add("hidden");
+    document.getElementById("side-" + t).classList.remove("sidebar-active");
+  });
+
+  document.getElementById("area-" + section).classList.remove("hidden");
+  document.getElementById("side-" + section).classList.add("sidebar-active");
+}
+
+let posts = [
+  { author:"CREA Júnior", role:"Admin", content:"Bem-vindo à plataforma!", likes:12 },
+  { author:"João", role:"Engenheiro", content:"Concluí um novo módulo!", likes:4 }
+];
+
+function loadFeed() {
+  document.getElementById("area-feed").innerHTML = `
+    <div class='bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl'>
+      <h2 class='text-2xl font-bold mb-4 text-blue-700 dark:text-blue-300'>Feed</h2>
+
+      <textarea id="post-text"
+        class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:text-white mb-3"
+        placeholder="Compartilhe algo..."></textarea>
+
+      <button onclick="publishPost()"
+        class="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold">
+        Publicar
+      </button>
+
+      <div id="post-list" class="mt-6 space-y-6"></div>
+    </div>
+  `;
+
+  renderPosts();
+}
+
+function renderPosts() {
+  document.getElementById("post-list").innerHTML = posts
+    .map(p => `
+      <div class='bg-white dark:bg-slate-800 p-5 rounded-xl shadow'>
+        <h3 class='font-bold'>${p.author}</h3>
+        <p class='text-sm text-slate-500 dark:text-slate-300'>${p.role}</p>
+        <p class='mt-2'>${p.content}</p>
+
+        <button class='text-blue-600 dark:text-blue-300 font-bold mt-3'
+          onclick="likePost('${p.content}')">
+          👍 ${p.likes}
+        </button>
+      </div>
+    `)
+    .join("");
+}
+
+function publishPost() {
+  let txt = document.getElementById("post-text").value.trim();
+  if (!txt) return;
+
+  posts.unshift({
+    author: user.name,
+    role: user.tipo,
+    content: txt,
+    likes: 0
+  });
+
+  renderPosts();
+}
+
+function likePost(content) {
+  posts = posts.map(p =>
+    p.content === content ? { ...p, likes: p.likes + 1 } : p
+  );
+  renderPosts();
+}
+
+function loadCourses() {
+  document.getElementById("area-courses").innerHTML = `
+    <div class='bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl'>
+      <h2 class='text-2xl font-bold mb-4 text-blue-700 dark:text-blue-300'>Cursos</h2>
+
+      <div class='grid grid-cols-1 md:grid-cols-3 gap-6'>
+
+        <div class='bg-white dark:bg-slate-700 p-5 rounded-xl shadow'>
+          <h3 class='font-bold text-xl mb-2'>Cálculo Estrutural</h3>
+          <p>Progresso: ${user.progress}%</p>
+
+          ${
+            user.progress >= 100
+              ? `<button onclick="generateCertificate()"
+                  class='w-full mt-3 bg-green-600 text-white py-2 rounded-xl'>
+                  Baixar Certificado 🎓
+                </button>`
+              : `<p class='text-slate-500 mt-2'>Conclua o curso para desbloquear</p>`
+          }
+        </div>
+
+      </div>
+    </div>
+  `;
+}
+
+function generateCertificate() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape" });
+
+  doc.setFontSize(40);
+  doc.text("CERTIFICADO", 148, 60, { align: "center" });
+
+  doc.setFontSize(20);
+  doc.text(user.name.toUpperCase(), 148, 100, { align: "center" });
+
+  doc.setFontSize(14);
+  doc.text("Concluiu o curso Cálculo Estrutural", 148, 130, { align: "center" });
+
+  doc.save("certificado.pdf");
+}
+
+let projects = [
+  { title:"Ponte Modular", desc:"Projeto universitário." },
+  { title:"App NR-10", desc:"Ferramenta de inspeção." }
+];
+
+function loadProjects() {
+  document.getElementById("area-projects").innerHTML = `
+    <div class='bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl'>
+      <h2 class='text-2xl font-bold mb-4 text-blue-700 dark:text-blue-300'>Projetos</h2>
+
+      <input id="proj-title" class="w-full p-3 border rounded-xl mb-2 dark:bg-slate-700 dark:text-white" placeholder="Título">
+      <textarea id="proj-desc" class="w-full p-3 border rounded-xl mb-4 dark:bg-slate-700 dark:text-white" placeholder="Descrição"></textarea>
+
+      <button onclick="createProject()"
+        class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold">
+        Criar Projeto
+      </button>
+
+      <div id="proj-list" class="mt-6 space-y-4"></div>
+    </div>
+  `;
+
+  renderProjects();
+}
+
+function renderProjects() {
+  document.getElementById("proj-list").innerHTML =
+    projects
+      .map(p => `
+        <div class='bg-white dark:bg-slate-700 p-5 rounded-xl shadow'>
+          <h3 class='font-bold text-xl'>${p.title}</h3>
+          <p class='text-slate-600 dark:text-slate-300'>${p.desc}</p>
+        </div>
+      `)
+      .join("");
+}
+
+function createProject() {
+  const t = document.getElementById("proj-title").value;
+  const d = document.getElementById("proj-desc").value;
+
+  if (!t) return;
+
+  projects.push({ title: t, desc: d });
+  renderProjects();
+}
+
+const professionals = [
+  { name:"João Silva", area:"Civil" },
+  { name:"Maria Torres", area:"Elétrica" },
+  { name:"Lucas Andrade", area:"Ambiental" }
+];
+
+function loadProfessionals() {
+  document.getElementById("area-professionals").innerHTML = `
+    <div class='bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-xl'>
+      <h2 class='text-2xl font-bold mb-4 text-blue-700 dark:text-blue-300'>Profissionais</h2>
+
+      <input id="prof-search"
+        oninput="filterProfessionals()"
+        class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:text-white mb-4"
+        placeholder="Buscar profissional...">
+
+      <div id="prof-list" class="space-y-4"></div>
+    </div>
+  `;
+
+  renderProfessionals(professionals);
+}
+
+function renderProfessionals(list) {
+  document.getElementById("prof-list").innerHTML =
+    list.map(p => `
+      <div class='bg-white dark:bg-slate-700 p-5 rounded-xl shadow'>
+        <h3 class='font-bold text-lg'>${p.name}</h3>
+        <p class='text-slate-600 dark:text-slate-300'>Área: ${p.area}</p>
+      </div>
+    `).join("");
+}
+
+function filterProfessionals() {
+  const term = document.getElementById("prof-search").value.toLowerCase();
+  const filtered = professionals.filter(p =>
+    p.name.toLowerCase().includes(term)
+  );
+  renderProfessionals(filtered);
+}
+
+function logoutUser() {
+  localStorage.removeItem("crea_user");
+  location.reload();
+}
+</script>
+</body>
+</html>
